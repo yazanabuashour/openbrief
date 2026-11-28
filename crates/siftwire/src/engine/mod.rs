@@ -2,6 +2,7 @@ mod admission;
 mod dedup;
 mod feed;
 mod fetcher;
+mod forum;
 mod health;
 mod http;
 mod model;
@@ -12,8 +13,9 @@ mod recent;
 mod schedule;
 mod selection;
 
-pub use dedup::{CollectedItem, classify_and_dedupe};
+pub use dedup::{CollectedItem, classify};
 pub use fetcher::Fetcher;
+pub use forum::suppress_delivered_forum_threads;
 pub use health::{
     add_recurring_failure_warnings, brief_summary, build_health_footnote, enabled_source_keys,
 };

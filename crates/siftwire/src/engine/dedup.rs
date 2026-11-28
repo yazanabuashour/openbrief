@@ -22,8 +22,18 @@ pub struct ClassifiedItems {
     pub suppressed: Vec<SuppressedItem>,
 }
 
+impl ClassifiedItems {
+    pub fn dedupe_candidates(&mut self) {
+        let (mut candidates, duplicates) =
+            collapse_duplicates(std::mem::take(&mut self.candidates));
+        sort_collected_items(&mut candidates);
+        self.candidates = candidates;
+        self.suppressed.extend(duplicates);
+    }
+}
+
 #[must_use]
-pub fn classify_and_dedupe(items: Vec<CollectedItem>) -> ClassifiedItems {
+pub fn classify(items: Vec<CollectedItem>) -> ClassifiedItems {
     let mut must_include = Vec::new();
     let mut candidates = Vec::new();
     let mut suppressed = Vec::new();
@@ -40,10 +50,7 @@ pub fn classify_and_dedupe(items: Vec<CollectedItem>) -> ClassifiedItems {
             }
         }
     }
-    let (mut candidates, duplicates) = collapse_duplicates(candidates);
-    suppressed.extend(duplicates);
     sort_brief_items(&mut must_include);
-    sort_collected_items(&mut candidates);
     ClassifiedItems {
         must_include,
         candidates,

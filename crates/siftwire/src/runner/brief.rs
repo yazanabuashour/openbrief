@@ -13,9 +13,9 @@ use crate::contract::{
 use crate::domain::{OUTLET_POLICY_BLOCK, Source};
 use crate::engine::{
     CURRENT_NEWS_HOURS, FetchOutput, Fetcher, RecentSuppression, SportsOptions,
-    add_recurring_failure_warnings, brief_summary, build_health_footnote, classify_and_dedupe,
+    add_recurring_failure_warnings, brief_summary, build_health_footnote, classify,
     enabled_source_keys, prepare_sports_updates, process_source, render_sports_section,
-    suppress_recent_candidates,
+    suppress_delivered_forum_threads, suppress_recent_candidates,
 };
 use crate::storage::RUN_ITEM_ANNOTATION;
 use crate::storage::{
@@ -67,7 +67,9 @@ fn run(paths: Paths, store: &Store, dry_run: bool) -> Result<BriefResult> {
     let mut options = BriefOptions::from_config(&store.runtime_config()?, now);
     let recent = recent_sent_items(store, now)?;
     let mut accumulator = collect_sources(store, &sources, &run_id, dry_run, now, &options.sports)?;
-    let classified = classify_and_dedupe(std::mem::take(&mut accumulator.collected));
+    let mut classified = classify(std::mem::take(&mut accumulator.collected));
+    suppress_delivered_forum_threads(&mut classified, store)?;
+    classified.dedupe_candidates();
     let recent_result = suppress_recent_candidates(classified.candidates, &recent);
     let mut run_rows = if dry_run {
         Vec::new()
@@ -313,7 +315,7 @@ fn run_item_rows(
     must_include: &[BriefItem],
     candidates: &[BriefItem],
     recent_result: &RecentSuppression,
-    same_run_suppressed: &[SuppressedItem],
+    suppressed: &[SuppressedItem],
     suppressed_policy: &[SuppressedPolicyItem],
 ) -> Vec<RunItemRow> {
     let mut rows: Vec<RunItemRow> = must_include
@@ -325,7 +327,7 @@ fn run_item_rows(
             .iter()
             .map(|item| item_row(RUN_ITEM_CANDIDATE, item, "", "")),
     );
-    rows.extend(same_run_suppressed.iter().map(|item| RunItemRow {
+    rows.extend(suppressed.iter().map(|item| RunItemRow {
         category: RUN_ITEM_DROPPED.to_owned(),
         source_key: item.source_key.clone(),
         title: item.title.clone(),

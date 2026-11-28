@@ -23,16 +23,21 @@ For optional RSS, collection follows these steps:
 3. Applies configured publisher extraction and policy locally. Block still
    excludes stories. A publisher suffix is feed metadata, not verified article
    provenance.
-4. Collapses exact nonempty absolute URLs across sources. Exact normalized
+4. Suppresses optional forum threads that appeared in any confirmed delivery.
+   Exact URLs and known thread permalink variants match; a new title or bumped
+   publication date does not make a delivered thread eligible again.
+5. Collapses exact nonempty absolute URLs across sources. Exact normalized
    headlines collapse only within the effective `dedup_group`, which defaults
    to the source key. Relative URL equality matches only within the same source.
    Newer publication wins before the lower `priority_rank` breaks a tie.
-5. Suppresses exact normalized headlines from confirmed normal deliveries in the
-   preceding 24 hours. A changed headline at a reused URL remains eligible.
+6. Suppresses exact normalized headlines from confirmed normal deliveries in the
+   preceding 24 hours. Outside the forum rule, a changed headline at a reused URL
+   remains eligible.
 
 The agent chooses consequential stories from the remaining candidates and
-recent brief context. The runner does not treat similar headline prefixes as
-proof of the same event. Exact headline matches can still miss a substantive
+recent brief context. For cross-posted developments, the selector checks when
+the underlying fact was first disclosed. The runner does not treat similar
+headline prefixes as proof of the same event. Exact headline matches can still miss a substantive
 article update with an unchanged headline. Changed headlines can be cosmetic.
 Editorial selection must account for both limits and must not claim article-body
 verification from feed metadata alone.

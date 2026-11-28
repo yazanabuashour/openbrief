@@ -13,7 +13,8 @@ sports, rendering, and delivery.
   original reporting, provider advisories, and primary records. Titles, summaries,
   source labels, and search snippets do not verify claims. Skip unsupported claims.
 - Compare developments across publishers and previous briefs. Select substantive
-  new facts, not new headlines, timestamps, or cosmetic rewrites. Use each item's
+  new facts, not new headlines, timestamps, or cosmetic rewrites. For forum
+  cross-posts, check when the underlying fact was first disclosed. Use each item's
   section, threshold, summary, and source to favor consequential, decision-relevant
   news over routine commentary.
 - `reader_priorities`, when present, is the reader's own statement of interests

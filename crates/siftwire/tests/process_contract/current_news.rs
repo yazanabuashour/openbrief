@@ -176,6 +176,93 @@ fn assert_news_reoffer_and_failure(
     Ok(())
 }
 
+#[test]
+fn a_bumped_forum_thread_does_not_repeat_after_the_recent_delivery_window() -> Result<()> {
+    let temp = TempDir::new()?;
+    let feed = temp.path().join("forum.xml");
+    let database = temp.path().join("forum.sqlite");
+    let database = database.to_str().context("database path")?;
+    let feed_url = url::Url::from_file_path(&feed).map_err(|()| anyhow::anyhow!("fixture URL"))?;
+    let environment = BTreeMap::from([("SIFTWIRE_EVAL_ALLOW_FILE_URLS", "1")]);
+    invoke_json(
+        &["config", "--db", database],
+        &json!({"action":"upsert_source", "source": {
+            "key":"forum", "label":"Forum", "kind":"rss", "url":feed_url,
+            "section":"forums", "threshold":"medium", "enabled":true
+        }}),
+        &environment,
+    )?;
+    let original = "https://glp1forum.com/threads/original.400/";
+    let bumped = "https://www.glp1forum.com/threads/retitled.400/page-2#post-50";
+    write_forum_feed(&feed, &[("Original headline", original)])?;
+    let first: RunResult = decode(run_news(database, &environment)?)?;
+    let plan: DeliveryResult = decode(invoke_json(
+        &["brief", "--db", database],
+        &json!({"action":"prepare_delivery", "run_id":first.run_id, "candidate_indexes":[0]}),
+        &environment,
+    )?)?;
+    write_forum_feed(&feed, &[("Different headline", bumped)])?;
+    let unconfirmed: RunResult = decode(run_news(database, &environment)?)?;
+    assert_eq!(
+        unconfirmed.candidates.first().map(|item| item.url.as_str()),
+        Some(bumped),
+        "preparation is not delivery"
+    );
+
+    invoke_json(
+        &["brief", "--db", database],
+        &json!({"action":"confirm_delivery", "run_id":first.run_id, "delivery_plan_id":plan.delivery_plan_id}),
+        &environment,
+    )?;
+    let db = rusqlite::Connection::open(database)?;
+    db.execute("UPDATE sent_item SET sent_at = '2020-01-01T00:00:00Z'", [])?;
+    let new_thread = "https://glp1forum.com/threads/new.401/";
+    write_forum_feed(
+        &feed,
+        &[
+            ("Different headline", bumped),
+            ("Different headline", new_thread),
+        ],
+    )?;
+    let repeated = run_news(database, &environment)?;
+    assert!(
+        repeated.get("recent_sent").is_none(),
+        "fixture did not leave the recent window"
+    );
+    assert_eq!(
+        repeated.pointer("/candidates/0/url"),
+        Some(&json!(new_thread)),
+        "a different thread must remain eligible"
+    );
+    assert_eq!(
+        repeated.pointer("/suppressed/0/reason"),
+        Some(&json!("previously_sent_forum_thread")),
+        "delivered thread should be excluded before selection"
+    );
+    assert_eq!(
+        repeated.pointer("/suppressed/0/url"),
+        Some(&json!(bumped)),
+        "preserve the rejected URL as evidence"
+    );
+    Ok(())
+}
+
+fn write_forum_feed(path: &std::path::Path, items: &[(&str, &str)]) -> Result<()> {
+    let mut timestamp = Timestamp::now();
+    let mut body = String::from("<rss version=\"2.0\"><channel><title>Forum</title>");
+    for (title, url) in items {
+        let published = rss_date(timestamp);
+        timestamp = timestamp.checked_sub(SignedDuration::from_mins(1))?;
+        write!(
+            body,
+            "<item><title>{title}</title><link>{url}</link><pubDate>{published}</pubDate></item>"
+        )?;
+    }
+    body.push_str("</channel></rss>");
+    fs::write(path, body)?;
+    Ok(())
+}
+
 fn run_news(database: &str, environment: &BTreeMap<&str, &str>) -> Result<serde_json::Value> {
     invoke_json(
         &["brief", "--db", database],

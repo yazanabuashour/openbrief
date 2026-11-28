@@ -82,6 +82,18 @@ impl Store {
         .collect()
     }
 
+    pub fn sent_feed_urls(&self) -> Result<Vec<String>> {
+        let mut statement = self
+            .connection
+            .prepare("SELECT DISTINCT url FROM sent_item WHERE kind = 'rss' AND url != ''")
+            .context("prepare sent feed URL query")?;
+        let rows = statement
+            .query_map([], |row| row.get(0))
+            .context("query sent feed URLs")?;
+        rows.collect::<Result<_, _>>()
+            .context("read sent feed URLs")
+    }
+
     /// Atomically records one idempotent delivery and its sent items.
     ///
     /// Repeating a run identifier with the same message returns the original items.

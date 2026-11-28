@@ -14,7 +14,7 @@ use crate::contract::{CurrentNewsStatus, HealthDelta};
 use crate::domain::{OutletPolicy, Source};
 use crate::storage::{FetchLog, SourceState, StoredSentItem};
 
-use super::dedup::classify_and_dedupe;
+use super::dedup::{ClassifiedItems, classify};
 use super::feed::parse_feed;
 use super::fetcher::process_feed_items;
 use super::health::{add_recurring_failure_warnings, build_health_footnote};
@@ -23,6 +23,12 @@ use super::policy::apply_outlet_policies;
 use super::process::collect_items;
 use super::selection::select_new_items;
 use super::{CollectedItem, FetchOutput, process_source, suppress_recent_candidates};
+
+fn classify_and_dedupe(items: Vec<CollectedItem>) -> ClassifiedItems {
+    let mut classified = classify(items);
+    classified.dedupe_candidates();
+    classified
+}
 
 fn fetched(title: &str, url: &str, identity: &str) -> FetchedItem {
     FetchedItem {
