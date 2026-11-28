@@ -184,14 +184,23 @@ fn a_bumped_forum_thread_does_not_repeat_after_the_recent_delivery_window() -> R
     let database = database.to_str().context("database path")?;
     let feed_url = url::Url::from_file_path(&feed).map_err(|()| anyhow::anyhow!("fixture URL"))?;
     let environment = BTreeMap::from([("SIFTWIRE_EVAL_ALLOW_FILE_URLS", "1")]);
-    invoke_json(
-        &["config", "--db", database],
-        &json!({"action":"upsert_source", "source": {
-            "key":"forum", "label":"Forum", "kind":"rss", "url":feed_url,
-            "section":"forums", "threshold":"medium", "enabled":true
-        }}),
-        &environment,
-    )?;
+    let configure = |section: &str| -> Result<()> {
+        let configured = invoke_json(
+            &["config", "--db", database],
+            &json!({"action":"upsert_source", "source": {
+                "key":"forum", "label":"Forum", "kind":"rss", "url":feed_url,
+                "section":section, "threshold":"medium", "enabled":true
+            }}),
+            &environment,
+        )?;
+        assert_eq!(
+            configured.get("rejected"),
+            Some(&json!(false)),
+            "configure {section}"
+        );
+        Ok(())
+    };
+    configure("forums")?;
     let original = "https://glp1forum.com/threads/original.400/";
     let bumped = "https://www.glp1forum.com/threads/retitled.400/page-2#post-50";
     write_forum_feed(&feed, &[("Original headline", original)])?;
@@ -216,6 +225,7 @@ fn a_bumped_forum_thread_does_not_repeat_after_the_recent_delivery_window() -> R
     )?;
     let db = rusqlite::Connection::open(database)?;
     db.execute("UPDATE sent_item SET sent_at = '2020-01-01T00:00:00Z'", [])?;
+    configure("health_community")?;
     let new_thread = "https://glp1forum.com/threads/new.401/";
     write_forum_feed(
         &feed,

@@ -206,10 +206,14 @@ fn render_bodies(
             let rows = items
                 .iter()
                 .map(|item| {
+                    let topic = section
+                        .topic(item)
+                        .map_or_else(String::new, |label| format!("**{label}:** "));
+                    let title = markdown_link_text(&item.title);
                     if item.url.is_empty() {
-                        format!("- {}", markdown_link_text(&item.title))
+                        format!("- {topic}{title}")
                     } else {
-                        format!("- [{}](<{}>)", markdown_link_text(&item.title), item.url)
+                        format!("- {topic}[{title}](<{}>)", item.url)
                     }
                 })
                 .collect::<Vec<_>>()
@@ -224,11 +228,14 @@ fn render_bodies(
             let rows = items
                 .iter()
                 .map(|item| {
+                    let topic = section
+                        .topic(item)
+                        .map_or_else(String::new, |label| format!("{label}: "));
                     let title = plain_text(&item.title);
                     if item.url.is_empty() {
-                        format!("- {title}")
+                        format!("- {topic}{title}")
                     } else {
-                        format!("- {title}\n  {}", item.url)
+                        format!("- {topic}{title}\n  {}", item.url)
                     }
                 })
                 .collect::<Vec<_>>()
@@ -451,7 +458,7 @@ mod tests {
             ..RunItemRow::default()
         };
         let context = RunDeliveryContext {
-            max_delivery_items: 2,
+            max_delivery_items: 3,
             sports_updates: Vec::new(),
             sports_timezone: "America/Chicago".to_owned(),
             health_footnote: String::new(),
@@ -467,7 +474,7 @@ mod tests {
             RunItemRow {
                 category: RUN_ITEM_CANDIDATE.to_owned(),
                 kind: "rss".to_owned(),
-                section: "forums".to_owned(),
+                section: "health_community".to_owned(),
                 title: "Forum update".to_owned(),
                 url: "https://example.test/story%5Epart".to_owned(),
                 ..RunItemRow::default()
@@ -480,27 +487,37 @@ mod tests {
                 url: "https://example.test/story^part".to_owned(),
                 ..RunItemRow::default()
             },
+            RunItemRow {
+                category: RUN_ITEM_CANDIDATE.to_owned(),
+                kind: "rss".to_owned(),
+                section: "health_safety".to_owned(),
+                source_label: "Example aggregator".to_owned(),
+                outlet: "Example regulator".to_owned(),
+                title: "Safety notice - Example regulator".to_owned(),
+                url: "https://example.test/notice".to_owned(),
+                ..RunItemRow::default()
+            },
         ];
-        let selected = super::select_rows(&[0, 1], &rows, context.max_delivery_items)?;
+        let selected = super::select_rows(&[0, 1, 2], &rows, context.max_delivery_items)?;
         let plan = build_plan(
             "run-linkless",
-            &[0, 1],
+            &[0, 1, 2],
             "2026-08-27T12:00:00Z",
             &selected,
             &context,
         )?;
         assert_eq!(
             plan.message,
-            "## Releases\n\n- Version two\n\n## Blogs\n\n- Linkless item\n\n## News\n\n- [News update](<https://example.test/story^part>)\n\n## Forums\n\n- [Forum update](<https://example.test/story%5Epart>)",
+            "## Releases\n\n- Version two\n\n## Blogs\n\n- Linkless item\n\n## News\n\n- [News update](<https://example.test/story^part>)\n\n## Health & Community\n\n- **Discussion:** [Forum update](<https://example.test/story%5Epart>)\n- **Safety & enforcement:** [Safety notice - Example regulator](<https://example.test/notice>)",
             "delivery Markdown must keep distinct feed URLs"
         );
         assert_eq!(
             plan.text,
-            "Releases\n\n- Version two\n\nBlogs\n\n- Linkless item\n\nNews\n\n- News update\n  https://example.test/story^part\n\nForums\n\n- Forum update\n  https://example.test/story%5Epart",
+            "Releases\n\n- Version two\n\nBlogs\n\n- Linkless item\n\nNews\n\n- News update\n  https://example.test/story^part\n\nHealth & Community\n\n- Discussion: Forum update\n  https://example.test/story%5Epart\n- Safety & enforcement: Safety notice - Example regulator\n  https://example.test/notice",
             "plain-text delivery must keep distinct feed URLs"
         );
         let mut remaining = plan.html.as_str();
-        for heading in ["Releases", "Blogs", "News", "Forums"] {
+        for heading in ["Releases", "Blogs", "News", "Health &amp; Community"] {
             let marker = format!(">{heading}</h2>");
             remaining = remaining
                 .split_once(&marker)
@@ -509,7 +526,13 @@ mod tests {
         }
         assert!(
             plan.html
-                .contains("1 release, 1 blog post, 1 news story, 1 forum discussion.")
+                .contains("1 release, 1 blog post, 1 news story, 2 health updates.")
+        );
+        assert!(
+            plan.html
+                .contains("Safety &amp; enforcement · Example regulator")
+                && !plan.html.contains("Safety notice - Example regulator"),
+            "attribute the health story to its publisher without repeating it in the title"
         );
         let error = super::select_rows(&[0, 1], &rows, 1)
             .err()

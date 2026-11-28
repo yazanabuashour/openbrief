@@ -9,7 +9,7 @@ use crate::storage::Store;
 use super::dedup::{ClassifiedItems, suppressed_item};
 
 fn thread_key(item: &BriefItem) -> Option<String> {
-    if item.section != "forums" {
+    if !matches!(item.section.as_str(), "forums" | "health_community") {
         return None;
     }
     url_key(&item.url)

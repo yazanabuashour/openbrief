@@ -29,6 +29,23 @@ release sections or URL prefixes, and `reader-priorities/v1` before setting
 `reader_priorities`.
 The binary release version does not replace capability checks.
 
+## Health & Community
+
+To group health updates apart from News, use one of these RSS source sections:
+
+| Section | Delivery label |
+| --- | --- |
+| `health_safety` | Safety & enforcement |
+| `health_research` | Research & treatments |
+| `health_community` | Discussion |
+
+These items share the existing optional allowance. For optional items in
+`health_community` and `forums`, collection matches confirmed delivery URLs
+regardless of headline or feed date. It also matches known GLP1Forum and
+MESO-Rx permalink variants by thread ID. Collection reports
+`previously_sent_forum_thread` in `suppressed` and the run archive. Only new
+plans use the updated grouping.
+
 ## Upgrade from v5
 
 v6 removes the Google News resolver and rejects the retired
@@ -136,8 +153,9 @@ kind auto-detects RSS and Atom documents. Fields are `key`, `label`, `kind`,
 as `owner/name` and rejects a nonempty `url`. The runner derives the public
 GitHub releases endpoint. All feeds preserve original links.
 Publisher extraction accepts `none` or `title_suffix`. Section values `releases`,
-`blogs`, and `forums` select dedicated delivery groups; GitHub releases always
-use Releases by kind, and other normal items use News.
+`blogs`, `forums`, and the [Health & Community values](#health--community)
+select dedicated delivery groups. GitHub releases always use Releases by kind;
+other normal items use News.
 
 For mixed RSS feeds, `release_url_prefixes` is an optional array of absolute
 HTTP(S) directory URLs ending in `/`, without credentials, queries, or fragments.

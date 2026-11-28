@@ -2,6 +2,11 @@
 
 Public release notes are mirrored in `docs/release-notes/`.
 
+## v0.16.6
+
+- Suppress previously delivered optional forum URLs and known GLP1Forum and MESO-Rx permalink variants.
+- Add opt-in Health & Community grouping and editorial guidance. [Release notes](https://github.com/yazanabuashour/siftwire/releases/tag/v0.16.6) describe the source sections and upgrade.
+
 ## v0.16.5
 
 - Move SiftWire's clock and schedule rendering to Jiff without rewriting saved timestamps. [Release notes](https://github.com/yazanabuashour/siftwire/releases/tag/v0.16.5) describe the time-zone update.

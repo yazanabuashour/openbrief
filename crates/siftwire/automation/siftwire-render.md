@@ -24,6 +24,12 @@ sports, rendering, and delivery.
 - Avoid coverage already in `must_include` or `sports_updates`. `previous_briefs`
   holds prior messages; `recent_sent` holds titles and timestamps, not complete
   articles or exhaustive history. `health_footnote` is context, not output.
+- For `health_safety`, favor relevant recalls, safety alerts, and enforcement.
+  For `health_research`, favor meaningful trial results, approvals, and guideline
+  changes; distinguish investigational treatments from approved ones. For
+  `health_community`, favor useful discussions over routine questions. Engagement
+  helps identify discussions worth reading, not verify claims. When primary and
+  forum candidates cover the same factual development, select the primary one.
 - Reject livestream promotions, “watch free” offers, betting offers, and decorated
   streaming headlines. Google News indexing or official-looking labels do not
   establish authority. Reporting about broadcast rights or enforcement is distinct

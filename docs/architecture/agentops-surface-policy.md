@@ -58,13 +58,13 @@ to an email-ui git revision; development-only sibling paths must not ship.
 ### Brief sections share one presentation mapping
 
 `runner/sections.rs` groups GitHub releases and items with section `releases`
-as Releases, items with section `blogs` as Blogs, items with section `forums`
-as Forums, and other normal items as News. Mixed RSS feeds can declare release
-URL prefixes through the existing source configuration action; collection
-records the matching item's section without changing its source kind or threshold. HTML, Markdown, and plain text use the same order and omit empty
-groups. Sports retain their recurring section. Required items and sports sit
-outside the shared optional allowance; no forum-specific quota or source kind
-is needed.
+as Releases, items with section `blogs` as Blogs, and items with section
+`forums` as Forums. The opt-in Health & Community group labels rows by their
+source section: `health_safety`, `health_research`, or `health_community`.
+Other normal items appear in News. Mixed RSS feeds can declare release URL
+prefixes without changing their kind or threshold. HTML, Markdown, and plain
+text omit empty groups. Sports retain their recurring section. Required items
+and sports sit outside the shared optional allowance.
 
 - **Safety:** grouping uses recorded run items, not current configuration, and
   never rewrites saved plans or published pages.

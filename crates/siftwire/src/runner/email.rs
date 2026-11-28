@@ -57,8 +57,9 @@ fn document(
             let rows = items
                 .into_iter()
                 .map(|item| {
-                    if section == ItemSection::News {
-                        news_row(item)
+                    let topic = section.topic(item);
+                    if section == ItemSection::News || topic.is_some() {
+                        news_row(item, topic)
                     } else {
                         Row {
                             title: item.title.clone(),
@@ -113,11 +114,11 @@ fn document(
     })
 }
 
-fn news_row(item: &RunItemRow) -> Row {
-    let section = if item.section.is_empty() {
-        item.source_label.clone()
-    } else {
-        item.section.replace(['_', '-'], " ")
+fn news_row(item: &RunItemRow, topic: Option<&str>) -> Row {
+    let section = match topic {
+        Some(label) => label.to_owned(),
+        None if item.section.is_empty() => item.source_label.clone(),
+        None => item.section.replace(['_', '-'], " "),
     };
     let outlet = if item.outlet.is_empty() {
         item.source_label.as_str()
@@ -132,7 +133,11 @@ fn news_row(item: &RunItemRow) -> Row {
             .unwrap_or(&item.title)
             .to_owned(),
         url: item.url.clone(),
-        eyebrow: format!("{section} · {outlet}"),
+        eyebrow: if topic.is_some() && outlet.is_empty() {
+            section
+        } else {
+            format!("{section} · {outlet}")
+        },
     }
 }
 
@@ -197,7 +202,7 @@ mod tests {
             section: "world".to_owned(),
             ..RunItemRow::default()
         };
-        let row = super::news_row(&item);
+        let row = super::news_row(&item, None);
         assert_eq!(row.title, "A development");
         assert_eq!(row.eyebrow, "world · Example Publisher");
     }
